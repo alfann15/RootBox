@@ -1,0 +1,202 @@
+version: '3'
+
+dotenv:
+  - .env
+
+vars:
+  APP_NAME: rootbox-backend
+  BINARY_DIR: ./bin
+  BINARY_NAME: rootbox
+  MAIN_PATH: ./cmd/server
+  MIGRATION_DIR: ./migrations
+  DATABASE_URL: postgres://{{.DB_USER}}:{{.DB_PASSWORD}}@{{.DB_HOST}}:{{.DB_PORT}}/{{.DB_NAME}}?sslmode={{.DB_SSLMODE}}
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  # ===========================================
+  # Development
+  # ===========================================
+  run:
+    desc: Run server in development mode (without hot reload)
+    cmds:
+      - go run {{.MAIN_PATH}}
+
+  dev:
+    desc: Run server with hot reload (air)
+    cmds:
+      - air
+
+  build:
+    desc: Build binary
+    cmds:
+      - go build -o {{.BINARY_DIR}}/{{.BINARY_NAME}}.exe {{.MAIN_PATH}}
+      - echo "Built {{.BINARY_DIR}}/{{.BINARY_NAME}}.exe"
+
+  build-prod:
+    desc: Build production binary (optimized, stripped)
+    cmds:
+      - go build -ldflags="-w -s" -o {{.BINARY_DIR}}/{{.BINARY_NAME}}.exe {{.MAIN_PATH}}
+      - echo "Built production binary {{.BINARY_DIR}}/{{.BINARY_NAME}}.exe"
+
+  # ===========================================
+  # Swagger Documentation
+  # ===========================================
+  swag:
+    desc: Generate Swagger documentation from annotations
+    cmds:
+      - swag init -g cmd/server/main.go -o docs/swagger
+      - echo "Swagger docs generated at docs/swagger/"
+
+  # ===========================================
+  # Docker
+  # ===========================================
+  docker-build:
+    desc: Build Docker image
+    cmds:
+      - docker build -t rootbox-backend:latest .
+
+  docker-up:
+    desc: Start full stack via docker-compose (postgres + app)
+    cmds:
+      - docker compose up -d
+      - echo "Stack started. Run 'task docker-migrate' to apply migrations."
+
+  docker-down:
+    desc: Stop docker-compose stack
+    cmds:
+      - docker compose down
+
+  docker-migrate:
+    desc: Run migrations via docker-compose
+    cmds:
+      - docker compose --profile migrate up migrate
+
+  docker-logs:
+    desc: Tail docker-compose logs
+    cmds:
+      - docker compose logs -f app
+
+  docker-clean:
+    desc: Remove docker volumes (DESTRUCTIVE - hapus data DB)
+    cmds:
+      - docker compose down -v
+      - echo "All volumes removed."
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - cmd: powershell -Command "Remove-Item -Recurse -Force {{.BINARY_DIR}}, ./tmp -ErrorAction SilentlyContinue"
+        ignore_error: true
+
+  # ===========================================
+  # Dependencies
+  # ===========================================
+  tidy:
+    desc: Tidy go.mod
+    cmds:
+      - go mod tidy
+
+  deps:
+    desc: Download all dependencies
+    cmds:
+      - go mod download
+
+  # ===========================================
+  # Database / Migration
+  # ===========================================
+  migrate-up:
+    desc: Apply all pending migrations
+    cmds:
+      - migrate -path {{.MIGRATION_DIR}} -database "{{.DATABASE_URL}}" up
+
+  migrate-down:
+    desc: Rollback last migration
+    cmds:
+      - migrate -path {{.MIGRATION_DIR}} -database "{{.DATABASE_URL}}" down 1
+
+  migrate-down-all:
+    desc: Rollback all migrations
+    cmds:
+      - migrate -path {{.MIGRATION_DIR}} -database "{{.DATABASE_URL}}" down -all
+
+  migrate-status:
+    desc: Show current migration version
+    cmds:
+      - migrate -path {{.MIGRATION_DIR}} -database "{{.DATABASE_URL}}" version
+
+  migrate-create:
+    desc: 'Create new migration file. Usage: task migrate-create -- migration_name'
+    cmds:
+      - migrate create -ext sql -dir {{.MIGRATION_DIR}} -seq {{.CLI_ARGS}}
+
+  migrate-force:
+    desc: 'Force migration version (recovery). Usage: task migrate-force -- version'
+    cmds:
+      - migrate -path {{.MIGRATION_DIR}} -database "{{.DATABASE_URL}}" force {{.CLI_ARGS}}
+
+  db-reset:
+    desc: Reset database (drop all + re-migrate)
+    cmds:
+      - task: migrate-down-all
+      - task: migrate-up
+
+  # ===========================================
+  # Testing
+  # ===========================================
+  test:
+    desc: Run all tests
+    cmds:
+      - go test -v ./...
+
+  test-cover:
+    desc: Run tests with coverage report
+    cmds:
+      - go test -v -cover -coverprofile=coverage.out ./...
+      - go tool cover -html=coverage.out -o coverage.html
+      - echo "Coverage report - coverage.html"
+
+  test-short:
+    desc: Run tests in short mode
+    cmds:
+      - go test -short ./...
+
+  # ===========================================
+  # Quality
+  # ===========================================
+  lint:
+    desc: Run linter (golangci-lint)
+    cmds:
+      - golangci-lint run ./...
+
+  fmt:
+    desc: Format all Go files
+    cmds:
+      - go fmt ./...
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  check:
+    desc: Run fmt, vet, lint, test
+    cmds:
+      - task: fmt
+      - task: vet
+      - task: lint
+      - task: test
+
+  # ===========================================
+  # Tools Installation
+  # ===========================================
+  install-tools:
+    desc: Install required dev tools (migrate, air, swag)
+    cmds:
+      - go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+      - go install github.com/air-verse/air@latest
+      - go install github.com/swaggo/swag/cmd/swag@latest
+      - echo "Tools installed - make sure $GOPATH/bin is in your PATH"

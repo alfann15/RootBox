@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rootbox-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-rootbox}
+      POSTGRES_USER: ${DB_USER:-rootbox}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-rootbox}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rootbox-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rootbox-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_PORT: 8080
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-rootbox}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      DB_NAME: ${DB_NAME:-rootbox}
+      DB_SSLMODE: disable
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_EXPIRY: 15m
+      JWT_REFRESH_EXPIRY: 168h
+      STORAGE_PATH: /app/storage
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-2147483648}
+      DEFAULT_USER_QUOTA: ${DEFAULT_USER_QUOTA:-5368709120}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-noreply@rootbox.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-RootBox}
+      RATE_LIMIT_GENERAL: 100
+      RATE_LIMIT_AUTH: 5
+      TRASH_RETENTION_DAYS: 30
+      LOG_LEVEL: info
+      LOG_FORMAT: json
+    ports:
+      - "8080:8080"
+    volumes:
+      - rootbox_storage:/app/storage
+    networks:
+      - rootbox-net
+
+  migrate:
+    image: migrate/migrate:v4.17.0
+    container_name: rootbox-migrate
+    profiles: ["migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - "-path=/migrations"
+      - "-database"
+      - "postgres://${DB_USER:-rootbox}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-rootbox}?sslmode=disable"
+      - "up"
+    volumes:
+      - ./migrations:/migrations:ro
+    networks:
+      - rootbox-net
+
+volumes:
+  postgres_data:
+    driver: local
+  rootbox_storage:
+    driver: local
+
+networks:
+  rootbox-net:
+    driver: bridge

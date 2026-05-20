@@ -1,0 +1,30 @@
+# =============================================================================
+# RootBox - Root .gitignore
+# =============================================================================
+
+# Environment (buat baru di server dari .env.example)
+.env
+.env.local
+.env.*.local
+
+# Frontend build & dependencies
+rootbox-frontend/node_modules/
+rootbox-frontend/.next/
+
+# Backend build & temp
+rootbox-backend/bin/
+rootbox-backend/tmp/
+
+# Storage (data user)
+rootbox-backend/storage/users/*
+!rootbox-backend/storage/users/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.idea/
+.vscode/
+*.swp

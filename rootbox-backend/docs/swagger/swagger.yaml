@@ -1,0 +1,21 @@
+basePath: /api/v1
+host: localhost:8080
+info:
+  contact:
+    email: noreply@rootbox.local
+    name: RootBox Team
+  description: |-
+    Self-hosted cloud storage backend, similar to Nextcloud.
+    Supports authentication, file management, sharing, search, and admin panel.
+  license:
+    name: TBD
+  title: RootBox API
+  version: 0.5.0
+paths: {}
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer {access_token}"
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

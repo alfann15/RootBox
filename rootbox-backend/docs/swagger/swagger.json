@@ -1,0 +1,26 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "Self-hosted cloud storage backend, similar to Nextcloud.\nSupports authentication, file management, sharing, search, and admin panel.",
+        "title": "RootBox API",
+        "contact": {
+            "name": "RootBox Team",
+            "email": "noreply@rootbox.local"
+        },
+        "license": {
+            "name": "TBD"
+        },
+        "version": "0.5.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/api/v1",
+    "paths": {},
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Type \"Bearer {access_token}\"",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

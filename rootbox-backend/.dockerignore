@@ -1,0 +1,39 @@
+# Build artifacts
+bin/
+tmp/
+*.exe
+*.test
+
+# Storage (data user, jangan masuk image)
+storage/users/*
+!storage/users/.gitkeep
+
+# IDE & local
+.idea/
+.vscode/
+*.swp
+
+# Local env
+.env
+.env.local
+
+# Tests
+tests/
+
+# Docs (kecuali swagger generated yang dipakai runtime)
+docs/PLANNING.md
+docs/API_SPEC.md
+docs/DATABASE_SCHEMA.md
+docs/ROADMAP.md
+docs/TECH_STACK.md
+docs/DEPLOYMENT.md
+docs/SECURITY.md
+docs/BACKUP_RESTORE.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
